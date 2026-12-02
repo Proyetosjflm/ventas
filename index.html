@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#1a73e8">
+  <title>Contador de Ventas</title>
+  <style>
+    *{-webkit-box-sizing:border-box;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;background:#f1f3f4;
+         color:#202124;-webkit-text-size-adjust:100%;padding-bottom:90px}
+    header{position:-webkit-sticky;position:sticky;top:0;background:#1a73e8;color:#fff;padding:10px 12px;z-index:5}
+    h1{margin:0 0 8px;font-size:18px;text-align:center}
+    .fecha{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-box-align:center;-webkit-align-items:center;
+           align-items:center;-webkit-box-pack:center;-webkit-justify-content:center;justify-content:center;margin-bottom:8px}
+    .fecha label{font-weight:600;margin-right:8px}
+    .fecha input{font-size:16px;padding:6px 8px;border:0;border-radius:8px;color:#202124;background:#fff;font-family:inherit}
+    #diaSemana{margin-left:8px;font-size:13px;opacity:.9}
+    .kpis{display:-webkit-box;display:-webkit-flex;display:flex}
+    .kpi{-webkit-box-flex:1;-webkit-flex:1;flex:1;margin:0 3px;background:rgba(255,255,255,.18);border-radius:10px;
+         padding:6px 2px;text-align:center}
+    .kpi small{display:block;font-size:11px}
+    .kpi b{font-size:16px}
+    #registrado{text-align:center;font-size:12px;margin-top:6px;min-height:15px}
+    .grid{display:-webkit-box;display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;padding:6px}
+    .card{width:50%;padding:5px}
+    @media (min-width:600px){.card{width:33.333%}}
+    @media (min-width:900px){.card{width:25%}}
+    @media (min-width:1200px){.card{width:20%}}
+    .box{background:#fff;border-radius:14px;box-shadow:0 1px 3px rgba(0,0,0,.2);overflow:hidden}
+    .box.activo{box-shadow:0 0 0 3px #34a853}
+    button{font-family:inherit;cursor:pointer;-webkit-appearance:none;appearance:none;touch-action:manipulation}
+    .mas{display:block;width:100%;border:0;background:#fff;padding:12px 6px 6px;font-size:15px;font-weight:600;color:#202124}
+    .mas:active{background:#e8f0fe}
+    .precio{display:block;font-size:12px;color:#5f6368;font-weight:normal;margin-top:2px}
+    .cnt{display:block;font-size:30px;color:#1a73e8;margin-top:2px}
+    .reg{display:block;font-size:11px;color:#5f6368;font-weight:normal}
+    .menos{display:block;width:100%;border:0;border-top:1px solid #eee;background:#fafafa;color:#d93025;padding:9px;font-size:14px}
+    .menos:active{background:#fce8e6}
+    #barra{position:fixed;left:0;right:0;bottom:0;background:#fff;box-shadow:0 -2px 6px rgba(0,0,0,.15);
+           padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));
+           display:-webkit-box;display:-webkit-flex;display:flex;z-index:6}
+    #btnLimpiar{-webkit-box-flex:1;-webkit-flex:1;flex:1;margin-right:8px;border:0;border-radius:12px;background:#e8eaed;
+                color:#3c4043;font-size:15px;padding:14px 0}
+    #btnRegistrar{-webkit-box-flex:2.5;-webkit-flex:2.5;flex:2.5;border:0;border-radius:12px;background:#188038;color:#fff;
+                  font-size:18px;font-weight:700;padding:14px 0}
+    #btnRegistrar:disabled{background:#a8c7b1}
+    #msg{position:fixed;bottom:90px;left:50%;-webkit-transform:translateX(-50%);transform:translateX(-50%);background:#323232;
+         color:#fff;padding:8px 16px;border-radius:20px;font-size:14px;display:none;z-index:9;white-space:nowrap}
+    #login{padding:40px 20px;text-align:center;display:none}
+    #login input{font-size:20px;padding:10px;width:160px;text-align:center;border:1px solid #ccc;border-radius:8px}
+    #login button{font-size:18px;padding:10px 20px;margin-left:6px;border:0;border-radius:8px;background:#1a73e8;color:#fff}
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🛒 Contador de Ventas</h1>
+    <div class="fecha">
+      <label for="fecha">📅 Fecha</label>
+      <input type="date" id="fecha">
+      <span id="diaSemana"></span>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><small>Por registrar</small><b id="kU">0</b></div>
+      <div class="kpi"><small>Venta</small><b id="kV">$0</b></div>
+      <div class="kpi"><small>Utilidad</small><b id="kG">$0</b></div>
+    </div>
+    <div id="registrado">Conectando…</div>
+  </header>
+
+  <div id="login">
+    <p>Ingresa el PIN</p>
+    <input id="pinInput" type="password" inputmode="numeric" autocomplete="off">
+    <button id="pinBtn">Entrar</button>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <div id="barra">
+    <button id="btnLimpiar">Limpiar</button>
+    <button id="btnRegistrar" disabled>REGISTRAR</button>
+  </div>
+  <div id="msg"></div>
+
+<script>
+/* ====== PEGA AQUÍ LA URL /exec DE TU APPS SCRIPT ====== */
+var URL_API = 'https://script.google.com/macros/s/AKfycbzjElaIxjM5p-4egtA85f8BX_H3XS_-HBkotDu3QFGyP1Y-cW10uddPYKWwT02PksAkAA/exec';
+
+(function () {
+  var DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  function $(id) { return document.getElementById(id); }
+  var grid = $('grid'), inFecha = $('fecha'), btnReg = $('btnRegistrar');
+
+  function leer(k, def) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } }
+  function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  var productos = leer('cv_productos', []);                 // catálogo (sirve sin conexión)
+  var borrador  = leer('cv_borrador', { fecha: '', cant: {}, lote: null }); // unidades sin registrar
+  if (!borrador.cant) borrador.cant = {};
+  var pin = leer('cv_pin', '');
+  var reg = {}, regTot = null, ocupado = false, firma = '';
+
+  function dos(n) { return (n < 10 ? '0' : '') + n; }
+  function hoyLocal() { var d = new Date(); return d.getFullYear() + '-' + dos(d.getMonth() + 1) + '-' + dos(d.getDate()); }
+  function etiqueta(k) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) return k;
+    var p = k.split('-'), d = new Date(+p[0], +p[1] - 1, +p[2]);
+    return DIAS[d.getDay()] + ' ' + p[2] + '/' + p[1] + '/' + p[0];
+  }
+  function pesos(n) {
+    var s = Math.round(Math.abs(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return (n < 0 ? '-$' : '$') + s;
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function aviso(t) {
+    var m = $('msg');
+    m.textContent = t; m.style.display = 'block';
+    clearTimeout(m._t);
+    m._t = setTimeout(function () { m.style.display = 'none'; }, 1800);
+  }
+  function guardarBorrador() { borrador.fecha = inFecha.value; guardar('cv_borrador', borrador); }
+
+  /* ---- Comunicación con Apps Script (sin cookies → sin problema de cuentas) ---- */
+  function api(metodo, params, cuerpo, ok, fallo) {
+    var url = URL_API, q = [];
+    if (params) { for (var k in params) q.push(encodeURIComponent(k) + '=' + encodeURIComponent(params[k])); url += '?' + q.join('&'); }
+    var xhr = new XMLHttpRequest();
+    xhr.open(metodo, url, true);
+    xhr.timeout = 40000;
+    if (cuerpo) xhr.setRequestHeader('Content-Type', 'text/plain;charset=utf-8');
+    xhr.onload = function () {
+      var r;
+      try { r = JSON.parse(xhr.responseText); } catch (e) { fallo('Respuesta inválida del servidor', true); return; }
+      if (r.ok) ok(r); else fallo(r.error || 'Error desconocido', false);
+    };
+    xhr.onerror = function () { fallo('Sin conexión', true); };
+    xhr.ontimeout = function () { fallo('El servidor tardó demasiado', true); };
+    xhr.send(cuerpo ? JSON.stringify(cuerpo) : null);
+  }
+
+  /* ---- Pantalla ---- */
+  function totales() {
+    var t = { u: 0, v: 0, g: 0, n: 0 };
+    for (var i = 0; i < productos.length; i++) {
+      var p = productos[i], c = borrador.cant[p.item] || 0;
+      if (c) t.n++;
+      t.u += c; t.v += c * p.precio; t.g += c * (p.precio - p.costo);
+    }
+    return t;
+  }
+
+  function construir() {
+    var f = productos.map(function (p) { return p.item + '|' + p.precio; }).join(';');
+    if (f === firma) return;
+    firma = f;
+    var html = '';
+    for (var i = 0; i < productos.length; i++) {
+      var p = productos[i];
+      html += '<div class="card"><div class="box" id="b' + i + '">' +
+        '<button class="mas" data-i="' + i + '" data-d="1">' + esc(p.item) +
+        '<span class="precio">' + pesos(p.precio) + '</span>' +
+        '<span class="cnt" id="c' + i + '">0</span>' +
+        '<span class="reg" id="r' + i + '"></span></button>' +
+        '<button class="menos" data-i="' + i + '" data-d="-1">&minus; 1</button>' +
+        '</div></div>';
+    }
+    grid.innerHTML = html || '<p style="padding:20px;text-align:center">Cargando productos…</p>';
+  }
+
+  function pintar() {
+    for (var i = 0; i < productos.length; i++) {
+      var p = productos[i], c = borrador.cant[p.item] || 0;
+      var ec = $('c' + i), er = $('r' + i), eb = $('b' + i);
+      if (ec) ec.textContent = c > 0 ? c : (c < 0 ? c : '0');
+      if (er) er.textContent = regTot ? 'Registrado: ' + (reg[p.item] || 0) : '';
+      if (eb) eb.className = 'box' + (c ? ' activo' : '');
+    }
+    var t = totales();
+    $('kU').textContent = t.u;
+    $('kV').textContent = pesos(t.v);
+    $('kG').textContent = pesos(t.g);
+    $('diaSemana').textContent = etiqueta(inFecha.value).split(' ')[0];
+    $('registrado').textContent = regTot
+      ? 'Ya registrado este día: ' + regTot.u + ' u · ' + pesos(regTot.v) + ' · utilidad ' + pesos(regTot.g)
+      : $('registrado').textContent;
+    btnReg.disabled = ocupado || t.n === 0;
+    btnReg.textContent = ocupado ? 'Registrando…' : (t.n ? 'REGISTRAR (' + t.u + ' u)' : 'REGISTRAR');
+    inFecha.disabled = ocupado;
+  }
+
+  function aplicar(r) {
+    productos = r.productos.map(function (p) { return { item: p.item, precio: p.precio, costo: p.costo }; });
+    guardar('cv_productos', productos);
+    reg = {};
+    for (var i = 0; i < r.productos.length; i++) reg[r.productos[i].item] = r.productos[i].reg;
+    for (var k in borrador.cant) if (!(k in reg)) delete borrador.cant[k];   // productos eliminados
+    regTot = { u: r.unidades, v: r.ventas, g: r.utilidad };
+    if (r.hoy) inFecha.max = r.hoy;
+    construir(); pintar();
+  }
+
+  function cargar() {
+    var f = inFecha.value;
+    api('GET', { accion: 'datos', fecha: f, pin: pin, t: new Date().getTime() }, null,
+      function (r) { if (r.fecha === inFecha.value) aplicar(r); },
+      function (m, red) {
+        if (/PIN/.test(m)) { mostrarLogin(pin ? 'PIN incorrecto' : 'Se requiere PIN'); return; }
+        regTot = null;
+        $('registrado').textContent = red ? '⚠ Sin conexión. Puedes seguir contando y registrar después.' : '❌ ' + m;
+        construir(); pintar();
+        if (red) setTimeout(cargar, 10000);
+      });
+  }
+
+  function cambiar(i, d) {
+    if (ocupado) return;
+    var p = productos[i], c = (borrador.cant[p.item] || 0) + d;
+    if (c + (reg[p.item] || 0) < 0) { aviso(p.item + ' no puede quedar en negativo'); return; }
+    if (c === 0) delete borrador.cant[p.item]; else borrador.cant[p.item] = c;
+    borrador.lote = null;
+    guardarBorrador();
+    if (navigator.vibrate) { try { navigator.vibrate(30); } catch (e) {} }
+    pintar();
+  }
+
+  function registrar() {
+    var t = totales();
+    if (!t.n || ocupado) return;
+    var f = inFecha.value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f)) { alert('Elige una fecha válida'); return; }
+    var detalle = [];
+    for (var i = 0; i < productos.length; i++) {
+      var c = borrador.cant[productos[i].item];
+      if (c) detalle.push((c > 0 ? '+' : '') + c + '  ' + productos[i].item);
+    }
+    var texto = '📅 ' + etiqueta(f) + '\n\n' + detalle.join('\n') +
+      '\n\nUnidades: ' + t.u + '\nVenta: ' + pesos(t.v) + '\nUtilidad: ' + pesos(t.g) +
+      '\n\n¿Registrar en la planilla?';
+    if (!window.confirm(texto)) return;
+
+    if (!borrador.lote) {
+      borrador.lote = 'L' + new Date().getTime().toString(36).toUpperCase() +
+                      Math.random().toString(36).slice(2, 5).toUpperCase();
+      guardarBorrador();
+    }
+    var items = [];
+    for (var k in borrador.cant) if (borrador.cant[k]) items.push({ item: k, cant: borrador.cant[k] });
+
+    ocupado = true; pintar();
+    api('POST', null, { accion: 'registrar', fecha: f, items: items, lote: borrador.lote, pin: pin },
+      function (r) {
+        ocupado = false;
+        borrador = { fecha: f, cant: {}, lote: null };
+        guardarBorrador();
+        aplicar(r);
+        aviso(r.duplicado ? '✓ Ya estaba registrado (' + r.lote + ')' : '✓ Registrado · ID ' + r.lote);
+      },
+      function (m, red) {
+        ocupado = false; pintar();
+        if (/PIN/.test(m)) { mostrarLogin('PIN incorrecto'); return; }
+        alert('❌ No se pudo registrar: ' + m +
+              (red ? '\n\nTus unidades siguen guardadas en este teléfono. Revisa la conexión y presiona REGISTRAR otra vez.' : ''));
+      });
+  }
+
+  function mostrarLogin(texto) {
+    $('login').style.display = 'block';
+    grid.style.display = 'none';
+    $('registrado').textContent = texto;
+  }
+
+  /* ---- Eventos ---- */
+  grid.addEventListener('click', function (ev) {
+    var b = ev.target;
+    while (b && b !== grid && !(b.getAttribute && b.getAttribute('data-i'))) b = b.parentNode;
+    if (!b || b === grid) return;
+    cambiar(Number(b.getAttribute('data-i')), Number(b.getAttribute('data-d')));
+  });
+
+  btnReg.addEventListener('click', registrar);
+
+  $('btnLimpiar').addEventListener('click', function () {
+    if (!totales().n) return;
+    if (window.confirm('¿Borrar las unidades sin registrar?')) {
+      borrador.cant = {}; borrador.lote = null; guardarBorrador(); pintar();
+    }
+  });
+
+  inFecha.addEventListener('change', function () {
+    if (inFecha.max && inFecha.value > inFecha.max) { inFecha.value = inFecha.max; aviso('No se permiten fechas futuras'); }
+    borrador.lote = null; guardarBorrador();
+    reg = {}; regTot = null;
+    $('registrado').textContent = 'Cargando ' + etiqueta(inFecha.value) + '…';
+    pintar(); cargar();
+  });
+
+  $('pinBtn').addEventListener('click', function () {
+    pin = $('pinInput').value;
+    guardar('cv_pin', pin);
+    $('login').style.display = 'none';
+    grid.style.display = '';
+    cargar();
+  });
+
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && !ocupado) cargar();
+  });
+
+  /* ---- Inicio ---- */
+  var hayPendientes = false;
+  for (var k in borrador.cant) if (borrador.cant[k]) hayPendientes = true;
+  inFecha.max = hoyLocal();
+  inFecha.value = (hayPendientes && borrador.fecha) ? borrador.fecha : hoyLocal();
+  construir(); pintar();
+  cargar();
+})();
+</script>
+</body>
+</html>
